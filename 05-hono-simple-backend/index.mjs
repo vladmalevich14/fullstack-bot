@@ -1,11 +1,22 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
-import { TELEGRAM_TOKEN } from '../token.mjs'
+import { TELEGRAM_TOKEN, WEBHOOK_SECRET } from '../token.mjs'
 
 const PORT = Number(process.env.PORT) || 3000;
 const WEBHOOK_PATH = '/telegram/webhook';
 // Заглушка: замените на реальный публичный HTTPS-адрес (например, от ngrok)
 const WEBHOOK_URL = process.env.WEBHOOK_URL ?? `https://reforest-case-reprocess.ngrok-free.dev${WEBHOOK_PATH}`;
+
+const TELEGRAM_SECRET_HEADER = 'X-Telegram-Bot-Api-Secret-Token';
+
+// Сравнение за постоянное время, чтобы секрет нельзя было подобрать по времени ответа
+const isValidSecret = (value) => {
+  if (typeof value !== 'string') return false;
+  const received = Buffer.from(value);
+  const expected = Buffer.from(WEBHOOK_SECRET);
+  return received.length === expected.length && timingSafeEqual(received, expected);
+};
 
 const technologies = [
   { id: 1, name: 'JavaScript', category: 'language' },
@@ -82,6 +93,10 @@ app.get('/schedule', (c) => {
 });
 
 app.post(WEBHOOK_PATH, (c)=> {
+  if (!isValidSecret(c.req.header(TELEGRAM_SECRET_HEADER))) {
+    return c.json({ error: 'Unauthorized' }, 401);
+  }
+
   console.log('webhook123');
   return c.json({ message: 'ok' });
 })
@@ -101,6 +116,7 @@ serve({ fetch: app.fetch, port: PORT }, async (info) => {
         url: WEBHOOK_URL, // публичный HTTPS-адрес, на который Telegram будет слать апдейты
         allowed_updates: ['message'],
         drop_pending_updates: true,
+        secret_token: WEBHOOK_SECRET, // Telegram вернёт его в заголовке каждого апдейта
       }),
     });
     const result = await response.json(); // { ok: boolean, result?: true, description?: string }

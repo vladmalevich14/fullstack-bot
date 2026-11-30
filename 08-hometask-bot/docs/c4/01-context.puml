@@ -1,0 +1,28 @@
+@startuml 01-context
+!include <C4/C4_Context>
+
+title Telegram Travel Helper Bot — System Context (C4 L1)
+
+Person(user, "Пользователь Telegram", "Отправляет боту команды /start, /weather, /convert, /holidays")
+Person(dev, "Разработчик", "Запускает бота локально и пробрасывает порт через ngrok")
+
+System(bot, "Travel Helper Bot Backend", "Node.js + Hono. Принимает апдейты по вебхуку, разбирает команду и отвечает: погода, конвертация в USD, ближайшие праздники")
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org: доставка апдейтов (webhook), отправка сообщений, регистрация вебхука и меню команд")
+System_Ext(ngrok, "ngrok", "Публичный HTTPS-туннель до localhost:3000")
+System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com: текущая погода по названию города (нужен API-ключ)")
+System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev: курсы валют ЕЦБ (без ключа)")
+System_Ext(nagerDate, "Nager.Date", "date.nager.at: государственные праздники по странам (без ключа)")
+
+Rel(user, telegram, "Отправляет команды / получает ответы", "Telegram-клиент")
+Rel(telegram, ngrok, "POST апдейт + X-Telegram-Bot-Api-Secret-Token", "HTTPS")
+Rel(ngrok, bot, "Проксирует запрос", "HTTP")
+Rel(bot, telegram, "setWebhook, setMyCommands, sendMessage", "HTTPS/JSON")
+Rel(bot, weatherApi, "Текущая погода в городе", "HTTPS/JSON")
+Rel(bot, frankfurter, "Последний курс валюты к USD", "HTTPS/JSON")
+Rel(bot, nagerDate, "Ближайшие праздники страны", "HTTPS/JSON")
+Rel(dev, bot, "npm start", "CLI")
+Rel(dev, ngrok, "npm run tunnel", "CLI")
+
+SHOW_LEGEND()
+@enduml

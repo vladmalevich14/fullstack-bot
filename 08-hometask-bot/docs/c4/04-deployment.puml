@@ -1,0 +1,45 @@
+@startuml 04-deployment
+!include <C4/C4_Deployment>
+
+title Telegram Travel Helper Bot — Deployment
+
+Deployment_Node(phone, "Устройство пользователя", "iOS / Android / Desktop") {
+    Container(tgApp, "Telegram-клиент", "App", "Чат с ботом")
+}
+
+Deployment_Node(tgCloud, "Telegram Cloud", "Инфраструктура Telegram") {
+    Container_Ext(botApi, "Telegram Bot API", "api.telegram.org", "Хранит URL вебхука и secret_token, шлёт апдейты")
+}
+
+Deployment_Node(ngrokCloud, "ngrok Cloud", "SaaS") {
+    Container_Ext(edge, "ngrok edge", "HTTPS", "https://<subdomain>.ngrok-free.dev")
+}
+
+Deployment_Node(extApis, "Внешние API", "SaaS") {
+    Container_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com", "Текущая погода")
+    Container_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev", "Курсы валют ЕЦБ")
+    Container_Ext(nagerDate, "Nager.Date", "date.nager.at", "Государственные праздники")
+}
+
+Deployment_Node(devMachine, "Машина разработчика", "macOS") {
+    Deployment_Node(ngrokAgent, "ngrok agent", "CLI: npm run tunnel → ngrok http 3000") {
+        Container(agent, "Туннель", "ngrok", "Держит исходящее соединение с ngrok edge")
+    }
+    Deployment_Node(node, "Node.js runtime", "npm start → node index.mjs") {
+        Container(server, "HTTP-сервер бота", "Hono + @hono/node-server", "localhost:3000 (PORT)")
+        ContainerDb(config, "token.mjs", "Файл в корне репозитория", "TELEGRAM_TOKEN, WEBHOOK_SECRET, WEATHER_API_KEY (в .gitignore)")
+    }
+}
+
+Rel(tgApp, botApi, "Сообщения", "MTProto")
+Rel(botApi, edge, "POST /telegram/webhook", "HTTPS")
+Rel(edge, agent, "Через туннель", "TLS")
+Rel(agent, server, "Проксирует", "HTTP :3000")
+Rel(server, botApi, "setWebhook, setMyCommands, sendMessage", "HTTPS")
+Rel(server, weatherApi, "current.json", "HTTPS")
+Rel(server, frankfurter, "latest, currencies", "HTTPS")
+Rel(server, nagerDate, "AvailableCountries, NextPublicHolidays", "HTTPS")
+Rel(server, config, "import")
+
+SHOW_LEGEND()
+@enduml

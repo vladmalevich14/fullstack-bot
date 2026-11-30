@@ -1,0 +1,68 @@
+@startuml 03-component
+!include <C4/C4_Component>
+
+title HTTP-сервер бота — Components (C4 L3)
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(ngrok, "ngrok", "HTTPS-туннель")
+System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com/v1")
+System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev/v1")
+System_Ext(nagerDate, "Nager.Date", "date.nager.at/api/v3")
+ContainerDb(config, "token.mjs", "ES-модуль", "TELEGRAM_TOKEN, WEBHOOK_SECRET, WEATHER_API_KEY")
+
+Container_Boundary(server, "HTTP-сервер бота (Node.js + Hono)") {
+    Component(index, "index.mjs", "Entry point", "serve({fetch: httpApp.fetch, port}); после старта — setWebhook и setMyCommands")
+
+    Boundary(presentation, "presentation", "layer") {
+        Component(httpApp, "httpApp", "Hono app", "Middleware: только GET (кроме вебхука) → 405; монтирует роутер; 404")
+        Component(webhookRouter, "telegramWebhookRouter", "Hono router", "POST /: проверка секрета → 401; update.message → {chatId, text}; ошибки логирует, Telegram всегда 200")
+        Component(commandRouter, "telegramCommandRouter", "Command router", "Разбирает «/команда@bot аргументы» и выбирает use case; commands — меню для setMyCommands")
+    }
+
+    Boundary(application, "application", "layer") {
+        Component(start, "startUseCase", "Use case", "/start, /help: приветствие и список команд")
+        Component(weather, "getWeatherUseCase", "Use case", "/weather <город>: проверка ввода, текст с погодой, ошибки → понятное сообщение")
+        Component(convert, "convertCurrencyUseCase", "Use case", "/convert <сумма> <валюта>: валидация суммы и кода, пересчёт в USD")
+        Component(holidays, "getHolidaysUseCase", "Use case", "/holidays <код страны>: до 5 ближайших праздников")
+        Component(unknown, "unknownInputUseCase", "Use case", "Неизвестная команда, обычный текст, не текст → подсказка про /start")
+    }
+
+    Boundary(adapters, "adapters", "layer") {
+        Component(tgClient, "telegramApiClient", "API client (fetch)", "sendMessage, setWebhook, setMyCommands")
+        Component(weatherClient, "weatherApiClient", "API client (fetch)", "getCurrent(city) → данные | null (город не найден)")
+        Component(fxClient, "frankfurterApiClient", "API client (fetch)", "getLatestRate(base, quote) → {rate, date} | null; getCurrencies()")
+        Component(nagerClient, "nagerDateApiClient", "API client (fetch)", "getAvailableCountries(), getNextPublicHolidays(code)")
+    }
+}
+
+Rel(ngrok, httpApp, "POST /telegram/webhook", "HTTP")
+Rel(index, httpApp, "fetch handler")
+Rel(index, tgClient, "setWebhook, setMyCommands")
+Rel(index, commandRouter, "commands")
+Rel(httpApp, webhookRouter, "route('/telegram/webhook')")
+Rel(webhookRouter, commandRouter, "route({chatId, text})")
+Rel(commandRouter, start, "execute({chatId})")
+Rel(commandRouter, weather, "execute({chatId, args})")
+Rel(commandRouter, convert, "execute({chatId, args})")
+Rel(commandRouter, holidays, "execute({chatId, args})")
+Rel(commandRouter, unknown, "execute({chatId, text})")
+
+Rel(start, tgClient, "sendMessage")
+Rel(weather, weatherClient, "getCurrent(city)")
+Rel(weather, tgClient, "sendMessage")
+Rel(convert, fxClient, "getLatestRate, getCurrencies")
+Rel(convert, tgClient, "sendMessage")
+Rel(holidays, nagerClient, "getAvailableCountries, getNextPublicHolidays")
+Rel(holidays, tgClient, "sendMessage")
+Rel(unknown, tgClient, "sendMessage")
+
+Rel(tgClient, telegram, "POST /bot<token>/...", "HTTPS/JSON")
+Rel(weatherClient, weatherApi, "GET /current.json", "HTTPS/JSON")
+Rel(fxClient, frankfurter, "GET /latest, /currencies", "HTTPS/JSON")
+Rel(nagerClient, nagerDate, "GET /AvailableCountries, /NextPublicHolidays", "HTTPS/JSON")
+Rel(webhookRouter, config, "WEBHOOK_SECRET")
+Rel(tgClient, config, "TELEGRAM_TOKEN, WEBHOOK_SECRET")
+Rel(weatherClient, config, "WEATHER_API_KEY")
+
+SHOW_LEGEND()
+@enduml

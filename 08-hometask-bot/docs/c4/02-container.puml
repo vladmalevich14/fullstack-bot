@@ -1,0 +1,29 @@
+@startuml 02-container
+!include <C4/C4_Container>
+
+title Telegram Travel Helper Bot — Containers (C4 L2)
+
+Person(user, "Пользователь Telegram")
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(ngrok, "ngrok", "HTTPS-туннель")
+System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com/v1")
+System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev/v1")
+System_Ext(nagerDate, "Nager.Date", "date.nager.at/api/v3")
+
+System_Boundary(bot, "Travel Helper Bot Backend") {
+    Container(server, "HTTP-сервер бота", "Node.js, Hono, @hono/node-server", "Слушает PORT (3000). Маршрут POST /telegram/webhook; остальные методы кроме GET → 405, неизвестные пути → 404. При старте вызывает setWebhook и setMyCommands")
+    ContainerDb(config, "token.mjs", "ES-модуль (в .gitignore)", "TELEGRAM_TOKEN, WEBHOOK_SECRET, WEATHER_API_KEY")
+}
+
+Rel(user, telegram, "Команды", "Telegram")
+Rel(telegram, ngrok, "POST /telegram/webhook", "HTTPS")
+Rel(ngrok, server, "Проксирует на localhost:PORT", "HTTP")
+Rel(server, telegram, "setWebhook, setMyCommands (старт), sendMessage (ответ)", "HTTPS/JSON")
+Rel(server, weatherApi, "GET /current.json?q=<город>&lang=ru", "HTTPS/JSON")
+Rel(server, frankfurter, "GET /latest?base=<валюта>&symbols=USD, /currencies", "HTTPS/JSON")
+Rel(server, nagerDate, "GET /AvailableCountries, /NextPublicHolidays/<код>", "HTTPS/JSON")
+Rel(server, config, "import", "ESM")
+
+SHOW_LEGEND()
+@enduml

@@ -1,0 +1,22 @@
+@startuml 01-context
+!include <C4/C4_Context>
+
+title Telegram Echo Bot — System Context (C4 L1)
+
+Person(user, "Пользователь Telegram", "Пишет боту текстовые сообщения в чате")
+Person(dev, "Разработчик", "Запускает бота локально и пробрасывает порт через ngrok")
+
+System(bot, "Echo Bot Backend", "Node.js + Hono. Принимает апдейты по вебхуку и через 5 с отвечает эхо-сообщением")
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org: доставка апдейтов (webhook), отправка сообщений, регистрация вебхука")
+System_Ext(ngrok, "ngrok", "Публичный HTTPS-туннель до localhost:3000")
+
+Rel(user, telegram, "Отправляет сообщения / получает ответы", "Telegram-клиент")
+Rel(telegram, ngrok, "POST апдейт + X-Telegram-Bot-Api-Secret-Token", "HTTPS")
+Rel(ngrok, bot, "Проксирует запрос", "HTTP")
+Rel(bot, telegram, "setWebhook, sendMessage", "HTTPS/JSON")
+Rel(dev, bot, "npm start", "CLI")
+Rel(dev, ngrok, "npm run tunnel", "CLI")
+
+SHOW_LEGEND()
+@enduml

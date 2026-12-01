@@ -1,0 +1,24 @@
+@startuml UC_GetGreeting
+title Сценарий — Знакомство с ботом
+
+actor "Пользователь" as user
+participant "Бот" as system
+
+== Первое обращение ==
+
+user -> system : Отправляет /start
+activate system
+alt В профиле Telegram указано имя
+    system --> user : "👋 Привет, Аня! Я умею конвертировать валюты и показывать погоду.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск"
+else Имени в профиле нет
+    system --> user : "👋 Привет! Я умею конвертировать валюты и показывать погоду. …"
+end
+deactivate system
+
+note right of system
+    Пользователь сразу видит,
+    что умеет бот, и готовые
+    примеры команд
+end note
+
+@enduml

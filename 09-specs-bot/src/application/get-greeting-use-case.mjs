@@ -1,16 +1,11 @@
 import {telegramApiClient} from '../adapters/telegram-api-client.mjs'
+// Временное исключение application → presentation (только presenter'ы), см. AGENTS.md
+import {getGreetingPresenter} from '../presentation/get-greeting-presenter.mjs'
 
-// APPLICATION — приветствие по /start
+// APPLICATION — сценарий «Приветствие» (/start). Текст формирует getGreetingPresenter.
 
 export const getGreetingUseCase = {
     async execute({chatId, firstName}) {
-        const greeting = firstName ? `👋 Привет, ${firstName}!` : '👋 Привет!'
-        const text = [
-            `${greeting} Я умею конвертировать валюты и показывать погоду.`,
-            'Попробуй, например:',
-            '/convert 100 USD EUR',
-            '/weather Минск',
-        ].join('\n')
-        await telegramApiClient.sendMessage(chatId, text)
+        await telegramApiClient.sendMessage(chatId, getGreetingPresenter.greeting(firstName))
     },
 }

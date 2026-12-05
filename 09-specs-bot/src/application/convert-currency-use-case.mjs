@@ -1,13 +1,12 @@
 import {telegramApiClient} from '../adapters/telegram-api-client.mjs'
 import {frankfurterApiClient} from '../adapters/frankfurter-api-client.mjs'
+// Временное исключение application → presentation (только presenter'ы), см. AGENTS.md
+import {convertCurrencyPresenter} from '../presentation/convert-currency-presenter.mjs'
 
-// APPLICATION — конвертация валют по /convert <сумма> <из валюты> <в валюту>
+// APPLICATION — сценарий «Конвертация валют»: проверка, курс, расчёт, отправка ответа.
+// Текст ответа формирует convertCurrencyPresenter.
 
-const FORMAT_HINT = 'Формат: /convert <сумма> <из валюты> <в валюту>\nНапример: /convert 100 USD EUR'
 const CURRENCY_PATTERN = /^[A-Z]{3}$/
-
-// До 4 знаков после запятой, разряды тысяч через запятую: 1,152.375
-const numberFormat = new Intl.NumberFormat('en-US', {maximumFractionDigits: 4})
 
 // Бизнес-правила запроса. Вызывающая сторона передаёт то, что смогла разобрать;
 // неразобранное приходит как null/undefined и отсекается здесь же.
@@ -24,23 +23,22 @@ const validateRequest = ({amount, from, to}) => {
     return {amount, from: normalizedFrom, to: normalizedTo}
 }
 
-// "invalid currency: XXX,YYY" → "XXX, YYY"
+// "invalid currency: XXX,YYY" → ['XXX', 'YYY']
 const unknownCurrencies = (message, from, to) => {
     const match = /invalid currency:\s*(.+)/i.exec(message ?? '')
-    return match ? match[1].split(',').map((code) => code.trim()).join(', ') : `${from}, ${to}`
+    return match ? match[1].split(',').map((code) => code.trim()) : [from, to]
 }
 
 const buildReply = async (input) => {
     const request = validateRequest(input)
     if (!request) {
-        return `🤔 Не понял запрос.\n${FORMAT_HINT}`
+        return convertCurrencyPresenter.invalidRequest()
     }
 
     const {amount, from, to} = request
     // Одинаковые валюты: курс 1, внешний сервис не нужен (FR-3.3)
     if (from === to) {
-        const formatted = numberFormat.format(amount)
-        return `💱 ${formatted} ${from} = ${formatted} ${to}\nКурс 1 ${from} = 1 ${to}`
+        return convertCurrencyPresenter.converted({amount, from, to, result: amount, rate: 1, date: null})
     }
 
     let rate
@@ -48,17 +46,19 @@ const buildReply = async (input) => {
         rate = await frankfurterApiClient.getRate(from, to)
     } catch (error) {
         console.error('Frankfurter request failed:', error.message)
-        return '⚠️ Сервис курсов сейчас недоступен, попробуй позже.'
+        return convertCurrencyPresenter.ratesUnavailable()
     }
 
     if (!rate.ok) {
-        return `❌ Не знаю такую валюту (${unknownCurrencies(rate.message, from, to)}).\n${FORMAT_HINT}`
+        return convertCurrencyPresenter.unknownCurrency(unknownCurrencies(rate.message, from, to))
     }
 
-    return [
-        `💱 ${numberFormat.format(amount)} ${from} = ${numberFormat.format(amount * rate.rate)} ${to}`,
-        `Курс на ${rate.date}: 1 ${from} = ${rate.rate} ${to}`,
-    ].join('\n')
+    return convertCurrencyPresenter.converted({
+        amount, from, to,
+        result: amount * rate.rate,
+        rate: rate.rate,
+        date: rate.date,
+    })
 }
 
 export const convertCurrencyUseCase = {

@@ -1,13 +1,14 @@
 import {telegramApiClient} from '../adapters/telegram-api-client.mjs'
 import {weatherApiClient} from '../adapters/weather-api-client.mjs'
+// Временное исключение application → presentation (только presenter'ы), см. AGENTS.md
+import {getWeatherPresenter} from '../presentation/get-weather-presenter.mjs'
 
-// APPLICATION — текущая погода по /weather <город>
-
-const FORMAT_HINT = 'Формат: /weather <город>\nНапример: /weather Минск'
+// APPLICATION — сценарий «Погода в городе»: проверка, запрос погоды, отправка ответа.
+// Текст ответа формирует getWeatherPresenter.
 
 const buildReply = async (city) => {
     if (typeof city !== 'string' || !city.trim()) {
-        return `🤔 Не указан город.\n${FORMAT_HINT}`
+        return getWeatherPresenter.cityMissing()
     }
 
     let weather
@@ -15,19 +16,25 @@ const buildReply = async (city) => {
         weather = await weatherApiClient.getCurrent(city)
     } catch (error) {
         console.error('WeatherAPI request failed:', error.message)
-        return '⚠️ Сервис погоды сейчас недоступен, попробуй позже.'
+        return getWeatherPresenter.weatherUnavailable()
     }
 
     if (!weather.ok) {
-        return `❌ Не нашёл город «${city}».\n${FORMAT_HINT}`
+        return getWeatherPresenter.cityNotFound(city)
     }
 
+    // Presenter получает плоские данные сценария, а не формат ответа WeatherAPI
     const {location, current} = weather
-    return [
-        `🌤 ${location.name}, ${location.country} (${location.localtime})`,
-        `${current.condition.text}, ${current.temp_c}°C (ощущается как ${current.feelslike_c}°C)`,
-        `Ветер ${current.wind_kph} км/ч, влажность ${current.humidity}%`,
-    ].join('\n')
+    return getWeatherPresenter.weather({
+        city: location.name,
+        country: location.country,
+        localtime: location.localtime,
+        description: current.condition.text,
+        temperatureC: current.temp_c,
+        feelsLikeC: current.feelslike_c,
+        windKph: current.wind_kph,
+        humidity: current.humidity,
+    })
 }
 
 export const getWeatherUseCase = {

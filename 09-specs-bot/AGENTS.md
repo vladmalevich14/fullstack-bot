@@ -12,7 +12,7 @@
 ```
 <шаг>/
 ├── index.mjs                        — точка входа: только запуск presentation
-├── presentation/<name>.mjs          — вход: откуда приходят события
+├── presentation/<name>.mjs          — вход: откуда приходят события (<name> — kebab-case)
 ├── application/<name>.mjs           — логика бота: что делать с событием
 └── adapters/<name>.mjs              — внешний мир: Telegram API, HTTP и т.п.
 ```
@@ -21,8 +21,8 @@
 
 | Слой | Пример | Отвечает за | Не делает |
 |---|---|---|---|
-| **presentation** | `telegramPollingServer` | Получение входящих событий (polling, таймеры, `offset`), логирование, перевод Telegram-формата в простой объект (`{chatId, text}`) и вызов use case | Не решает, что ответить |
-| **application** | `echoMessageUseCase` | Бизнес-логика: правила и текст ответа. Метод `execute(...)` | Не знает про формат Telegram update, не вызывает `fetch` напрямую |
+| **presentation** | `telegramPollingServer` | Получение входящих событий (polling, таймеры, `offset`), логирование, перевод Telegram-формата в простой объект (`{chatId, amount, from, to}`; неразобранное — `null`) и вызов use case | Не решает, что ответить, и не валидирует бизнес-правила |
+| **application** | `echoMessageUseCase` | Бизнес-логика: проверка входных полей, правила и текст ответа. Метод `execute(...)` | Не знает про формат Telegram update и синтаксис команд, не вызывает `fetch` напрямую |
 | **adapters** | `telegramApiClient` | Все HTTP-вызовы к внешним API (`getUpdates`, `sendMessage`), URL, токен, формат запросов (`chat_id` и т.п.) | Не содержит бизнес-логики |
 
 ### Направление вызовов
@@ -35,14 +35,22 @@
 
 - **Без классов.** Каждый модуль — объект-литерал, созданный сразу и экспортированный по имени:
   `export const telegramApiClient = { async sendMessage(chatId, text) { … } }`.
-- **Без dependency injection.** Модули импортируют друг друга напрямую (`import {telegramApiClient} from '../adapters/telegramApiClient.mjs'`).
+- **Без dependency injection.** Модули импортируют друг друга напрямую (`import {telegramApiClient} from '../adapters/telegram-api-client.mjs'`).
   Никаких конструкторов, фабрик, контейнеров, composition root.
 - **Без выделенных entities, интерфейсов, портов, gateway/controller/presenter.** Данные между слоями — простые объекты.
-- **Один объект — один файл**, имя файла совпадает с именем объекта (camelCase).
-- **Именование:**
+- **Один объект — один файл.** Имена файлов — всегда в **kebab-case** (`telegram-api-client.mjs`, `get-weather-use-case.mjs`),
+  имя файла соответствует имени объекта (`telegramApiClient` → `telegram-api-client.mjs`). Сам объект и его экспорт
+  остаются в camelCase. Это правило относится ко всем новым и переименуемым файлам (в т.ч. к `.mjs` в `src/`).
+- **Именование объектов:**
   - presentation: `<источник><Тип>`, напр. `telegramPollingServer`
   - application: `<действие>UseCase` с методом `execute`, напр. `echoMessageUseCase` (единственное число — один сценарий)
   - adapters: `<сервис>ApiClient`, методы названы как методы внешнего API, напр. `getUpdates`, `sendMessage`
+- **Разбор ввода — в presentation, проверка — в use case.** Presentation переводит формат своего канала (слова
+  команды Telegram, `12,5` → `12.5`, `@имя_бота`) в типизированные поля и вызывает use case, напр.
+  `convertCurrencyUseCase.execute({chatId, amount, from, to})`. Что разобрать не удалось — передаёт как `null`,
+  **не** решает само, что запрос ошибочный. Use case проверяет поля вместе с остальными бизнес-правилами
+  (`amount > 0`, код валюты из 3 букв, регистр не важен) и сам отвечает «Не понял запрос». Use case не принимает
+  «сырые» строки аргументов: так его можно вызвать из любого входа (webhook, REST), передав те же поля.
 - Вся работа с внешним API (URL, токен, `fetch`) — только в `adapters`. Константы, нужные одному модулю, живут в этом модуле.
 - `src/index.mjs` только импортирует presentation-объект и запускает его.
 

@@ -1,22 +1,26 @@
 @startuml 02-container
 !include <C4/C4_Container>
 
-title Telegram Echo Bot — Containers (C4 L2)
+title Telegram-бот: валюты и погода — Containers (C4 L2)
 
 Person(user, "Пользователь Telegram")
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev, без авторизации")
+System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com, API-ключ")
 System_Ext(ngrok, "ngrok", "HTTPS-туннель")
 
-System_Boundary(bot, "Echo Bot Backend") {
-    Container(server, "HTTP-сервер бота", "Node.js, Hono, @hono/node-server", "Слушает PORT (3000). Маршрут POST /telegram/webhook; остальные методы кроме GET → 405, неизвестные пути → 404. При старте вызывает setWebhook")
-    ContainerDb(config, "token.mjs", "ES-модуль (вне git-контроля изменений)", "TELEGRAM_TOKEN, WEBHOOK_SECRET")
+System_Boundary(bot, "Bot Backend") {
+    Container(server, "HTTP-сервер бота", "Node.js, Hono, @hono/node-server", "Слушает PORT (3000). Маршрут POST /telegram/webhook: проверка секрета, маршрутизация команд /start, /convert, /weather, ответ по умолчанию. Остальные методы кроме GET → 405, неизвестные пути → 404. При старте вызывает setWebhook")
+    ContainerDb(config, "token.mjs", "ES-модуль вне git (шаблон — token.example.mjs с заглушками)", "TELEGRAM_TOKEN, WEBHOOK_SECRET, WEATHER_API_KEY")
 }
 
-Rel(user, telegram, "Сообщения", "Telegram")
+Rel(user, telegram, "Команды и сообщения", "Telegram")
 Rel(telegram, ngrok, "POST /telegram/webhook", "HTTPS")
 Rel(ngrok, server, "Проксирует на localhost:PORT", "HTTP")
 Rel(server, telegram, "setWebhook (старт), sendMessage (ответ)", "HTTPS/JSON")
+Rel(server, frankfurter, "GET /v2/rate/{из}/{в}", "HTTPS/JSON")
+Rel(server, weatherApi, "GET /v1/current.json?key&q&lang=ru", "HTTPS/JSON")
 Rel(server, config, "import", "ESM")
 
 SHOW_LEGEND()

@@ -1,6 +1,6 @@
 import {serve} from '@hono/node-server';
-import {httpApp} from './presentation/httpApp.mjs'
-import {telegramApiClient} from './adapters/telegramApiClient.mjs'
+import {httpApp} from './presentation/http-app.mjs'
+import {telegramApiClient} from './adapters/telegram-api-client.mjs'
 
 const PORT = Number(process.env.PORT) || 3000;
 const WEBHOOK_URL = process.env.WEBHOOK_URL ?? 'https://reforest-case-reprocess.ngrok-free.dev/telegram/webhook';

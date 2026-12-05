@@ -1,5 +1,5 @@
 import {Hono} from 'hono';
-import {telegramWebhookRouter} from './telegramWebhookRouter.mjs'
+import {telegramWebhookRouter} from './telegram-webhook-router.mjs'
 
 // PRESENTATION — HTTP-приложение: общие middleware, подключение роутеров и 404.
 // Детали обработки запросов живут в самих роутерах.

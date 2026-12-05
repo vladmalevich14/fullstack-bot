@@ -1,0 +1,43 @@
+@startuml 03-component-simple-replies
+!include <C4/C4_Component>
+
+title Сценарии «Приветствие» (/start) и «Список команд» (по умолчанию) — Components (C4 L3)
+' Сценарии: docs/use-cases/user/uc-get-greeting.puml, docs/use-cases/user/uc-get-command-list.puml
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+
+Container_Boundary(server, "HTTP-сервер бота (Node.js + Hono)") {
+    Boundary(presentation, "presentation", "layer") {
+        Component(router, "telegramWebhookRouter", "Hono router", "/start → {chatId, firstName}; обычный текст, неизвестная команда, стикер → {chatId}")
+        Component(greetPresenter, "getGreetingPresenter", "Presenter", "greeting(firstName) → «👋 Привет, …» + примеры /convert и /weather")
+        Component(helpPresenter, "getCommandListPresenter", "Presenter", "commandList() → «Рад буду помочь, выбери команду:» + /convert и /weather (без /start)")
+    }
+
+    Boundary(application, "application", "layer") {
+        Component(greet, "getGreetingUseCase", "Use case", "execute({chatId, firstName})")
+        Component(help, "getCommandListUseCase", "Use case", "execute({chatId})")
+    }
+
+    Boundary(adapters, "adapters", "layer") {
+        Component(tgClient, "telegramApiClient", "API client (fetch)", "sendMessage(chatId, text)")
+    }
+}
+
+Rel(router, greet, "/start")
+Rel(router, help, "всё остальное")
+Rel(greet, greetPresenter, "текст ответа")
+Rel(help, helpPresenter, "текст ответа")
+Rel(greet, tgClient, "sendMessage")
+Rel(help, tgClient, "sendMessage")
+
+Rel(tgClient, telegram, "POST /bot<token>/sendMessage", "HTTPS/JSON")
+
+note bottom of helpPresenter
+  Временное исключение: application импортирует
+  presenter'ы из presentation напрямую.
+  Цель — output port в application,
+  который presenter реализует.
+end note
+
+SHOW_LEGEND()
+@enduml

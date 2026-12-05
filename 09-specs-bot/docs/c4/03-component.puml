@@ -1,26 +1,33 @@
 @startuml 03-component
 !include <C4/C4_Component>
 
-title HTTP-сервер бота — Components (C4 L3)
+title HTTP-сервер бота — Components, обзор (C4 L3)
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
+System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com")
 System_Ext(ngrok, "ngrok", "HTTPS-туннель")
-ContainerDb(config, "token.mjs", "ES-модуль", "TELEGRAM_TOKEN, WEBHOOK_SECRET")
+ContainerDb(config, "token.mjs", "ES-модуль", "TELEGRAM_TOKEN, WEBHOOK_SECRET, WEATHER_API_KEY")
 
 Container_Boundary(server, "HTTP-сервер бота (Node.js + Hono)") {
     Component(index, "index.mjs", "Entry point", "serve({fetch: httpApp.fetch, port}); после старта — setWebhook(WEBHOOK_URL)")
 
     Boundary(presentation, "presentation", "layer") {
         Component(httpApp, "httpApp", "Hono app", "Middleware: только GET (кроме вебхука) → 405; монтирует роутер; 404")
-        Component(router, "telegramWebhookRouter", "Hono router", "POST /: проверка секрета (timingSafeEqual) → 401; update.message → {chatId, text}")
+        Component(router, "telegramWebhookRouter", "Hono router", "POST /: проверка секрета → 401; апдейт без message → игнор; команда → разбор аргументов в поля (неразобранное → null) → use case; всегда 200")
     }
 
     Boundary(application, "application", "layer") {
-        Component(echo, "echoMessageUseCase", "Use case", "execute({chatId, text}): через replyDelayMs = 5000 мс отвечает «Ха-ха, я за тобой повторяю: …»")
+        Component(greet, "getGreetingUseCase", "Use case", "/start: приветствие")
+        Component(convert, "convertCurrencyUseCase", "Use case", "/convert: конвертация валют")
+        Component(weather, "getWeatherUseCase", "Use case", "/weather: погода в городе")
+        Component(help, "getCommandListUseCase", "Use case", "Ответ по умолчанию: список команд")
     }
 
     Boundary(adapters, "adapters", "layer") {
-        Component(tgClient, "telegramApiClient", "API client (fetch)", "getUpdates*, sendMessage, setWebhook")
+        Component(tgClient, "telegramApiClient", "API client (fetch)", "sendMessage, setWebhook, getUpdates*")
+        Component(fxClient, "frankfurterApiClient", "API client (fetch)", "getRate(from, to)")
+        Component(wxClient, "weatherApiClient", "API client (fetch)", "getCurrent(city)")
     }
 }
 
@@ -28,15 +35,36 @@ Rel(ngrok, httpApp, "POST /telegram/webhook", "HTTP")
 Rel(index, httpApp, "fetch handler")
 Rel(index, tgClient, "setWebhook(WEBHOOK_URL)")
 Rel(httpApp, router, "route('/telegram/webhook')")
-Rel(router, echo, "execute({chatId, text})")
-Rel(echo, tgClient, "sendMessage(chatId, text)", "setTimeout 5 с")
-Rel(tgClient, telegram, "POST /bot<token>/setWebhook, /sendMessage", "HTTPS/JSON")
+
+Rel(router, greet, "/start")
+Rel(router, convert, "/convert")
+Rel(router, weather, "/weather")
+Rel(router, help, "всё остальное")
+
+Rel(convert, fxClient, "getRate")
+Rel(weather, wxClient, "getCurrent")
+
+Rel(tgClient, telegram, "setWebhook, sendMessage", "HTTPS/JSON")
+Rel(fxClient, frankfurter, "GET /v2/rate/{from}/{to}", "HTTPS/JSON")
+Rel(wxClient, weatherApi, "GET /v1/current.json", "HTTPS/JSON")
+
 Rel(router, config, "WEBHOOK_SECRET")
 Rel(tgClient, config, "TELEGRAM_TOKEN, WEBHOOK_SECRET")
+Rel(wxClient, config, "WEATHER_API_KEY")
+
+note as useCaseNote
+  Каждый use case отправляет ответ сам
+  через telegramApiClient.sendMessage,
+  а текст ответа получает от своего presenter'а.
+  Presenter'ы и эти связи — на диаграммах сценариев:
+  03-component-convert-currency, 03-component-get-weather,
+  03-component-simple-replies.
+end note
+useCaseNote .. application
 
 note right of tgClient
   * getUpdates — остался от polling-версии (шаг 03),
-  в шаге 06 не вызывается
+  в webhook-версии не вызывается
 end note
 
 SHOW_LEGEND()

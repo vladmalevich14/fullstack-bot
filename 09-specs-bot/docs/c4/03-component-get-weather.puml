@@ -1,0 +1,49 @@
+@startuml 03-component-get-weather
+!include <C4/C4_Component>
+
+title Сценарий «Погода в городе» (/weather) — Components (C4 L3)
+' Сценарий: docs/use-cases/user/uc-get-weather.puml, ТЗ: docs/specs/02-weather.md
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com")
+ContainerDb(config, "token.mjs", "ES-модуль", "WEATHER_API_KEY")
+
+Container_Boundary(server, "HTTP-сервер бота (Node.js + Hono)") {
+    Boundary(presentation, "presentation", "layer") {
+        Component(router, "telegramWebhookRouter", "Hono router", "/weather New York → {city: 'New York'}; без города → null")
+        Component(weatherPresenter, "getWeatherPresenter", "Presenter", "weather(data) → «🌤 …»; cityMissing(), cityNotFound(city), weatherUnavailable() → тексты ошибок + подсказка формата")
+    }
+
+    Boundary(application, "application", "layer") {
+        Component(weather, "getWeatherUseCase", "Use case", "execute({chatId, city}): город обязателен (null → не указан); погода → исход")
+    }
+
+    Boundary(adapters, "adapters", "layer") {
+        Component(wxClient, "weatherApiClient", "API client (fetch)", "getCurrent(city) → location + current; 400/1006 → город не найден; 401 → ошибка ключа")
+        Component(tgClient, "telegramApiClient", "API client (fetch)", "sendMessage(chatId, text)")
+    }
+}
+
+Rel(router, weather, "execute({chatId, city})")
+Rel(weather, wxClient, "getCurrent(city)")
+Rel(weather, weatherPresenter, "текст по исходу")
+Rel(weather, tgClient, "sendMessage(chatId, text)")
+
+Rel(wxClient, weatherApi, "GET /v1/current.json?key&q&lang=ru", "HTTPS/JSON")
+Rel(wxClient, config, "WEATHER_API_KEY")
+Rel(tgClient, telegram, "POST /bot<token>/sendMessage", "HTTPS/JSON")
+
+note right of weatherPresenter
+  Временное исключение: application импортирует
+  presenter из presentation напрямую.
+  Цель — output port в application,
+  который presenter реализует.
+end note
+
+note bottom of wxClient
+  API-ключ не попадает в ответы
+  пользователю и в логи
+end note
+
+SHOW_LEGEND()
+@enduml

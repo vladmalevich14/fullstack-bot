@@ -1,0 +1,42 @@
+@startuml 03-component-convert-currency
+!include <C4/C4_Component>
+
+title Сценарий «Конвертация валют» (/convert) — Components (C4 L3)
+' Сценарий: docs/use-cases/user/uc-convert-currency.puml, ТЗ: docs/specs/01-currency-exchange.md
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
+
+Container_Boundary(server, "HTTP-сервер бота (Node.js + Hono)") {
+    Boundary(presentation, "presentation", "layer") {
+        Component(router, "telegramWebhookRouter", "Hono router", "/convert 12,5 eur rub → {amount: 12.5, from: 'eur', to: 'rub'}; неразобранное → null")
+        Component(convertPresenter, "convertCurrencyPresenter", "Presenter", "converted(data) → «💱 …» (до 4 знаков, разряды тысяч); invalidRequest(), unknownCurrency(codes), ratesUnavailable() → тексты ошибок + подсказка формата")
+    }
+
+    Boundary(application, "application", "layer") {
+        Component(convert, "convertCurrencyUseCase", "Use case", "execute({chatId, amount, from, to}): сумма > 0 и коды ISO 4217 (null → неверный запрос); одинаковые валюты → курс 1 без запроса; иначе result = amount × rate")
+    }
+
+    Boundary(adapters, "adapters", "layer") {
+        Component(fxClient, "frankfurterApiClient", "API client (fetch)", "getRate(from, to) → {date, rate}; 422 → неизвестная валюта")
+        Component(tgClient, "telegramApiClient", "API client (fetch)", "sendMessage(chatId, text)")
+    }
+}
+
+Rel(router, convert, "execute({chatId, amount, from, to})")
+Rel(convert, fxClient, "getRate(from, to)")
+Rel(convert, convertPresenter, "текст по исходу")
+Rel(convert, tgClient, "sendMessage(chatId, text)")
+
+Rel(fxClient, frankfurter, "GET /v2/rate/{from}/{to}", "HTTPS/JSON")
+Rel(tgClient, telegram, "POST /bot<token>/sendMessage", "HTTPS/JSON")
+
+note right of convertPresenter
+  Временное исключение: application импортирует
+  presenter из presentation напрямую.
+  Цель — output port в application,
+  который presenter реализует.
+end note
+
+SHOW_LEGEND()
+@enduml

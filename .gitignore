@@ -10,7 +10,6 @@ npm-debug.log*
 .env
 .env.*
 !.env.example
-token.mjs
 
 # IDE / editors
 .idea/

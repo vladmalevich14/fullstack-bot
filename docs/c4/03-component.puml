@@ -6,11 +6,9 @@ title HTTP-сервер бота — Components, обзор (C4 L3)
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
 System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com")
-System_Ext(ngrok, "ngrok", "HTTPS-туннель")
-ContainerDb(config, "token.mjs", "ES-модуль", "TELEGRAM_TOKEN, WEBHOOK_SECRET, WEATHER_API_KEY")
 
 Container_Boundary(server, "HTTP-сервер бота (Node.js + Hono)") {
-    Component(index, "index.mjs", "Entry point", "serve({fetch: httpApp.fetch, port}); после старта — setWebhook(WEBHOOK_URL)")
+    Component(index, "index.mjs", "Entry point", "serve({fetch: httpApp.fetch, port}); после старта — setWebhook(PUBLIC_URL + /telegram/webhook)")
 
     Boundary(presentation, "presentation", "layer") {
         Component(httpApp, "httpApp", "Hono app", "Middleware: только GET (кроме вебхука) → 405; монтирует роутер; 404")
@@ -31,9 +29,9 @@ Container_Boundary(server, "HTTP-сервер бота (Node.js + Hono)") {
     }
 }
 
-Rel(ngrok, httpApp, "POST /telegram/webhook", "HTTP")
+Rel(telegram, httpApp, "POST /telegram/webhook", "HTTPS")
 Rel(index, httpApp, "fetch handler")
-Rel(index, tgClient, "setWebhook(WEBHOOK_URL)")
+Rel(index, tgClient, "setWebhook(webhookUrl)")
 Rel(httpApp, router, "route('/telegram/webhook')")
 
 Rel(router, greet, "/start")
@@ -47,10 +45,6 @@ Rel(weather, wxClient, "getCurrent")
 Rel(tgClient, telegram, "setWebhook, sendMessage", "HTTPS/JSON")
 Rel(fxClient, frankfurter, "GET /v2/rate/{from}/{to}", "HTTPS/JSON")
 Rel(wxClient, weatherApi, "GET /v1/current.json", "HTTPS/JSON")
-
-Rel(router, config, "WEBHOOK_SECRET")
-Rel(tgClient, config, "TELEGRAM_TOKEN, WEBHOOK_SECRET")
-Rel(wxClient, config, "WEATHER_API_KEY")
 
 note as useCaseNote
   Каждый use case отправляет ответ сам

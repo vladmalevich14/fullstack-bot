@@ -5,6 +5,10 @@ services:
     plan: free
     buildCommand: pnpm install --frozen-lockfile
     startCommand: node --env-file=/etc/secrets/.env src/index.mjs
+    buildFilter:
+      ignoredPaths:
+        - docs/**
+        - "*.md"
     envVars:
       # Случайная строка, вводится в Dashboard
       - key: WEBHOOK_SECRET

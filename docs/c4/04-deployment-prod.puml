@@ -1,0 +1,52 @@
+@startuml 04-deployment-prod
+!include <C4/C4_Deployment>
+
+title Telegram-бот: валюты и погода — Deployment, продакшн (Render.com)
+
+Person(dev, "Разработчик")
+
+Deployment_Node(phone, "Устройство пользователя", "iOS / Android / Desktop") {
+    Container(tgApp, "Telegram-клиент", "App", "Чат с ботом (личка или группа)")
+}
+
+Deployment_Node(tgCloud, "Telegram Cloud", "Инфраструктура Telegram") {
+    Container_Ext(botApi, "Telegram Bot API", "api.telegram.org", "Хранит URL вебхука и secret_token, шлёт апдейты")
+}
+
+Deployment_Node(fxCloud, "Frankfurter", "Публичный SaaS, бесплатно") {
+    Container_Ext(fxApi, "Frankfurter API", "api.frankfurter.dev", "Курсы валют, без авторизации")
+}
+
+Deployment_Node(wxCloud, "WeatherAPI.com", "SaaS, бесплатный тариф с лимитом") {
+    Container_Ext(wxApi, "Weather API", "api.weatherapi.com", "Текущая погода, доступ по API-ключу")
+}
+
+Deployment_Node(github, "GitHub", "SaaS") {
+    Container_Ext(repo, "Репозиторий fullstack-bot", "git, ветка main", "Код + render.yaml (Blueprint)")
+}
+
+Deployment_Node(render, "Render.com", "PaaS") {
+    Deployment_Node(webService, "Web Service fullstack-bot", "runtime: node, plan: free; https://<service>.onrender.com (HTTPS от Render) — это и есть PUBLIC_URL") {
+        Deployment_Node(node, "Node.js runtime", "build: pnpm install --frozen-lockfile; start: node src/index.mjs") {
+            Container(server, "HTTP-сервер бота", "Hono + @hono/node-server", "Слушает PORT, который задаёт Render")
+        }
+    }
+}
+
+Rel(dev, repo, "git push", "HTTPS/SSH")
+Rel(repo, webService, "Автодеплой: build + start", "Render Git integration")
+
+Rel(tgApp, botApi, "Сообщения", "MTProto")
+Rel(botApi, server, "POST /telegram/webhook", "HTTPS")
+Rel(server, botApi, "setWebhook(PUBLIC_URL/telegram/webhook), sendMessage", "HTTPS")
+Rel(server, fxApi, "GET /v2/rate/{из}/{в}", "HTTPS")
+Rel(server, wxApi, "GET /v1/current.json", "HTTPS")
+
+note bottom of webService
+  Free-план: сервис засыпает после простоя,
+  первый апдейт будит его (холодный старт),
+  после старта setWebhook вызывается заново.
+end note
+
+SHOW_LEGEND()
+@enduml

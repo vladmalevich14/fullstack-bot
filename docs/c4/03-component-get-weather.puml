@@ -6,7 +6,6 @@ title Сценарий «Погода в городе» (/weather) — Component
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com")
-ContainerDb(config, "token.mjs", "ES-модуль", "WEATHER_API_KEY")
 
 Container_Boundary(server, "HTTP-сервер бота (Node.js + Hono)") {
     Boundary(presentation, "presentation", "layer") {
@@ -30,7 +29,6 @@ Rel(weather, weatherPresenter, "текст по исходу")
 Rel(weather, tgClient, "sendMessage(chatId, text)")
 
 Rel(wxClient, weatherApi, "GET /v1/current.json?key&q&lang=ru", "HTTPS/JSON")
-Rel(wxClient, config, "WEATHER_API_KEY")
 Rel(tgClient, telegram, "POST /bot<token>/sendMessage", "HTTPS/JSON")
 
 note right of weatherPresenter

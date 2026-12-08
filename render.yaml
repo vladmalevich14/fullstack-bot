@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     buildCommand: pnpm install --frozen-lockfile
-    startCommand: node --env-file=/etc/secrets/.env src/index.mjsf
+    startCommand: node --env-file=/etc/secrets/.env src/index.mjs
     envVars:
       # Случайная строка, вводится в Dashboard
       - key: WEBHOOK_SECRET

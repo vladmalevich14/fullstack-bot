@@ -3,13 +3,10 @@ services:
     name: fullstack-bot
     runtime: node
     plan: free
-    buildCommand: corepack enable && pnpm install --frozen-lockfile
+    buildCommand: pnpm install --frozen-lockfile
     startCommand: node src/index.mjs
     envVars:
-      # --env-file-if-exists в "start" требует Node 22.9+
-      - key: NODE_VERSION
-        value: "22"
-      # Render сам сгенерирует случайную строку
+      # Случайная строка, вводится в Dashboard
       - key: WEBHOOK_SECRET
         sync: false
       # sync: false — значение вводится в Dashboard при первом деплое и не хранится в репозитории

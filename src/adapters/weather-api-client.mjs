@@ -1,4 +1,4 @@
-import {WEATHER_API_KEY} from '../../../token.mjs'
+import {config} from '../config.mjs'
 
 // ADAPTER — работа с WeatherAPI.com (текущая погода, нужен API-ключ).
 // Ключ передаётся в query string, поэтому URL запроса нигде не логируем.
@@ -12,7 +12,7 @@ export const weatherApiClient = {
     // Город не найден (HTTP 400, код 1006): { ok: false, notFound: true }
     // Любая другая ошибка (в т.ч. неверный ключ, 401) — исключение без ключа в тексте
     async getCurrent(city) {
-        const params = new URLSearchParams({key: WEATHER_API_KEY, q: city, lang: 'ru'})
+        const params = new URLSearchParams({key: config.weatherApiKey, q: city, lang: 'ru'})
         const response = await fetch(`${WEATHER_API_URL}/current.json?${params}`, {
             signal: AbortSignal.timeout(5000),
         })

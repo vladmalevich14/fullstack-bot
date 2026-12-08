@@ -1,6 +1,6 @@
 import {timingSafeEqual} from 'node:crypto';
 import {Hono} from 'hono';
-import {WEBHOOK_SECRET} from '../../../token.mjs'
+import {config} from '../config.mjs'
 import {getGreetingUseCase} from '../application/get-greeting-use-case.mjs'
 import {convertCurrencyUseCase} from '../application/convert-currency-use-case.mjs'
 import {getWeatherUseCase} from '../application/get-weather-use-case.mjs'
@@ -39,7 +39,7 @@ const DEFAULT_ROUTE = ({chatId}) => getCommandListUseCase.execute({chatId});
 const isValidSecret = (value) => {
     if (typeof value !== 'string') return false;
     const received = Buffer.from(value);
-    const expected = Buffer.from(WEBHOOK_SECRET);
+    const expected = Buffer.from(config.webhookSecret);
     return received.length === expected.length && timingSafeEqual(received, expected);
 };
 

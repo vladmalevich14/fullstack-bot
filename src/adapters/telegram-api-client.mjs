@@ -1,8 +1,8 @@
-import {TELEGRAM_TOKEN, WEBHOOK_SECRET} from '../../../token.mjs'
+import {config} from '../config.mjs'
 
 // ADAPTER — работа с Telegram API
 
-const TELEGRAM_API_URL = `https://api.telegram.org/bot${TELEGRAM_TOKEN}`
+const TELEGRAM_API_URL = `https://api.telegram.org/bot${config.telegramToken}`
 
 export const telegramApiClient = {
     async getUpdates(offset) {
@@ -29,7 +29,7 @@ export const telegramApiClient = {
                 url, // публичный HTTPS-адрес, на который Telegram будет слать апдейты
                 allowed_updates: ['message'],
                 drop_pending_updates: true,
-                secret_token: WEBHOOK_SECRET, // Telegram вернёт его в заголовке каждого апдейта
+                secret_token: config.webhookSecret, // Telegram вернёт его в заголовке каждого апдейта
             }),
         })
         return response.json() // { ok: boolean, result?: true, description?: string }

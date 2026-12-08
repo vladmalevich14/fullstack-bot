@@ -48,7 +48,7 @@
   сам отправляет её через `telegramApiClient` — сценарий «кому и сколько сообщений» остаётся в use case.
 - **Один объект — один файл.** Имена файлов — всегда в **kebab-case** (`telegram-api-client.mjs`, `get-weather-use-case.mjs`),
   имя файла соответствует имени объекта (`telegramApiClient` → `telegram-api-client.mjs`). Сам объект и его экспорт
-  остаются в camelCase. Это правило относится ко всем новым и переименуемым файлам (в т.ч. к `.mjs` в `src/`).
+  остаются в camelCase. Это правило относится ко всем новым и переименуемым файлам (в т.ч. к `.mjs` в `src`).
 - **Именование объектов:**
   - presentation: `<источник><Тип>`, напр. `telegramPollingServer`
   - presenter: `<сценарий>Presenter` в паре со своим use case, методы названы по исходам сценария,
@@ -66,8 +66,8 @@
 
 ### Как добавлять новое
 
-- Новая команда/реакция бота → новый use case в `src/application` + его presenter в `src/presentation`;
-  роутер решает, какой use case вызвать. На C4 — новая диаграмма `docs/c4/03-component-<сценарий>.puml`
+- Новая команда/реакция бота → новый use case в `src/application` + его presenter в `src`;
+  роутер решает, какой use case вызвать. На C4 — новая диаграмма `docs`
   и блок use case в обзоре `03-component.puml`.
 - Новый метод Telegram API → новый метод в `src/adapters` по аналогии с существующими.
 - Новый внешний сервис → новый `src/adapters`.

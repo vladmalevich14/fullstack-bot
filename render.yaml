@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: fullstack-bot
+    runtime: node
+    plan: free
+    buildCommand: corepack enable && pnpm install --frozen-lockfile
+    startCommand: node src/index.mjs
+    envVars:
+      # --env-file-if-exists в "start" требует Node 22.9+
+      - key: NODE_VERSION
+        value: "22"
+      # Render сам сгенерирует случайную строку
+      - key: WEBHOOK_SECRET
+        sync: false
+      # sync: false — значение вводится в Dashboard при первом деплое и не хранится в репозитории
+      - key: TELEGRAM_TOKEN
+        sync: false
+      - key: WEATHER_API_KEY
+        sync: false
+      # https://<name>.onrender.com, без слэша в конце
+      - key: PUBLIC_URL
+        sync: false

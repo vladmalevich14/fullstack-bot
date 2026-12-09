@@ -6,6 +6,7 @@ import {convertCurrencyUseCase} from '../application/convert-currency-use-case.m
 import {getWeatherUseCase} from '../application/get-weather-use-case.mjs'
 import {getJokeUseCase} from '../application/get-joke-use-case.mjs'
 import {getDogPhotoUseCase} from '../application/get-dog-photo-use-case.mjs'
+import {getFactUseCase} from '../application/get-fact-use-case.mjs'
 import {getCommandListUseCase} from '../application/get-command-list-use-case.mjs'
 
 // PRESENTATION — маршруты вебхука Telegram (аналог express.Router()).
@@ -38,6 +39,8 @@ const COMMAND_ROUTES = {
     '/joke': ({chatId, args}) => getJokeUseCase.execute({chatId, category: args.join(' ') || null}),
     // слова после команды игнорируются (FR-2)
     '/dog': ({chatId}) => getDogPhotoUseCase.execute({chatId}),
+    // слова после команды игнорируются (05-fact.md, FR-2)
+    '/fact': ({chatId}) => getFactUseCase.execute({chatId}),
 };
 const DEFAULT_ROUTE = ({chatId}) => getCommandListUseCase.execute({chatId});
 

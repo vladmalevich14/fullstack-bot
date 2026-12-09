@@ -9,6 +9,7 @@ export const getCommandListPresenter = {
             '/weather <город> — погода сейчас, например /weather Минск',
             '/joke [категория] — шутка, например /joke programming',
             '/dog — случайное фото собаки',
+            '/fact — случайный любопытный факт',
         ].join('\n')
     },
 }

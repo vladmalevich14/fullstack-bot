@@ -30,7 +30,7 @@ Deployment_Node(dogCloud, "Dog CEO", "Публичный SaaS, бесплатн�
 }
 
 Deployment_Node(github, "GitHub", "SaaS") {
-    Container_Ext(repo, "Репозиторий fullstack-bot", "git, ветка main", "Код + render.yaml (Blueprint)")
+    Container_Ext(repo, "Репозиторий fullstack-bot", "git, ветка week2 (Render: Branch = week2)", "Код + render.yaml (Blueprint)")
 }
 
 Deployment_Node(render, "Render.com", "PaaS") {

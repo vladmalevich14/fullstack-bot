@@ -4,6 +4,8 @@ import {config} from '../config.mjs'
 import {getGreetingUseCase} from '../application/get-greeting-use-case.mjs'
 import {convertCurrencyUseCase} from '../application/convert-currency-use-case.mjs'
 import {getWeatherUseCase} from '../application/get-weather-use-case.mjs'
+import {getJokeUseCase} from '../application/get-joke-use-case.mjs'
+import {getDogPhotoUseCase} from '../application/get-dog-photo-use-case.mjs'
 import {getCommandListUseCase} from '../application/get-command-list-use-case.mjs'
 
 // PRESENTATION — маршруты вебхука Telegram (аналог express.Router()).
@@ -32,6 +34,10 @@ const COMMAND_ROUTES = {
     '/convert': ({chatId, args}) => convertCurrencyUseCase.execute({chatId, ...parseConvertArgs(args)}),
     // город — весь текст после команды, может быть из нескольких слов (FR-2.1)
     '/weather': ({chatId, args}) => getWeatherUseCase.execute({chatId, city: args.join(' ') || null}),
+    // категория — весь текст после команды; «одно слово» проверяет use case (FR-2.1, FR-2.5)
+    '/joke': ({chatId, args}) => getJokeUseCase.execute({chatId, category: args.join(' ') || null}),
+    // слова после команды игнорируются (FR-2)
+    '/dog': ({chatId}) => getDogPhotoUseCase.execute({chatId}),
 };
 const DEFAULT_ROUTE = ({chatId}) => getCommandListUseCase.execute({chatId});
 

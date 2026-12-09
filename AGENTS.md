@@ -135,6 +135,7 @@ docs/
 
 - `render.yaml` (Blueprint): `pnpm install --frozen-lockfile`, старт `node --env-file-if-exists=/etc/secrets/.env src/index.mjs`,
   `healthCheckPath: /health`.
+- Render деплоит ветку `week2` (Settings → Branch); автодеплой на каждый push в неё.
 - `buildFilter.ignoredPaths` — изменения только в `docs/` и `*.md` не пересобирают сервис.
 - Локально: `pnpm tunnel` (ngrok, его адрес → `PUBLIC_URL`), затем `pnpm start`. Для разработки — отдельный
   тестовый бот: у бота один вебхук, локальный запуск перехватит апдейты у продакшна.

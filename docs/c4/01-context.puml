@@ -1,17 +1,18 @@
 @startuml 01-context
 !include <C4/C4_Context>
 
-title Telegram-бот: валюты, погода, шутки, собаки — System Context (C4 L1, продакшн)
+title Telegram-бот: валюты, погода, шутки, собаки, факты — System Context (C4 L1, продакшн)
 
-Person(user, "Пользователь Telegram", "Пишет боту в личку или в группе: /start, /convert, /weather, /joke, /dog, любой другой текст или стикер")
+Person(user, "Пользователь Telegram", "Пишет боту в личку или в группе: /start, /convert, /weather, /joke, /dog, /fact, любой другой текст или стикер")
 
-System(bot, "Bot Backend", "Node.js + Hono. Принимает апдейты по вебхуку, маршрутизирует команды: приветствие, конвертация валют, погода, шутка, фото собаки, подсказка со списком команд")
+System(bot, "Bot Backend", "Node.js + Hono. Принимает апдейты по вебхуку, маршрутизирует команды: приветствие, конвертация валют, погода, шутка, фото собаки, факт, подсказка со списком команд")
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org: доставка апдейтов (webhook), отправка сообщений, регистрация вебхука")
 System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev: курсы валют (ISO 4217 + часть криптовалют). Бесплатно, без авторизации")
 System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com: текущая погода в городе. Требует персональный API-ключ")
 System_Ext(jokeApi, "JokeAPI", "v2.jokeapi.dev: случайные шутки, safe-mode. Бесплатно, без авторизации")
 System_Ext(dogCeo, "Dog CEO", "dog.ceo/api: случайные фото собак. Бесплатно, без авторизации")
+System_Ext(factsApi, "Useless Facts", "uselessfacts.jsph.pl: случайные любопытные факты. Бесплатно, без авторизации")
 
 Rel(user, telegram, "Отправляет команды / получает ответы", "Telegram-клиент")
 Rel(telegram, bot, "POST апдейт + X-Telegram-Bot-Api-Secret-Token", "HTTPS")
@@ -20,6 +21,7 @@ Rel(bot, frankfurter, "Курс валюты к валюте (/convert)", "HTTPS
 Rel(bot, weatherApi, "Текущая погода в городе (/weather)", "HTTPS/JSON + key")
 Rel(bot, jokeApi, "Случайная шутка (/joke)", "HTTPS/JSON")
 Rel(bot, dogCeo, "Ссылка на случайное фото (/dog)", "HTTPS/JSON")
+Rel(bot, factsApi, "Случайный факт (/fact)", "HTTPS/JSON")
 Rel(telegram, dogCeo, "Скачивает фото по ссылке из sendPhoto", "HTTPS")
 
 note as hosting

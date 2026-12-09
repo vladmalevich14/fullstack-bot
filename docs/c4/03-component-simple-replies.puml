@@ -9,8 +9,8 @@ System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 Container_Boundary(server, "HTTP-сервер бота (Node.js + Hono)") {
     Boundary(presentation, "presentation", "layer") {
         Component(router, "telegramWebhookRouter", "Hono router", "/start → {chatId, firstName}; обычный текст, неизвестная команда, стикер → {chatId}")
-        Component(greetPresenter, "getGreetingPresenter", "Presenter", "greeting(firstName) → «👋 Привет, …» + примеры /convert, /weather, /joke, /dog")
-        Component(helpPresenter, "getCommandListPresenter", "Presenter", "commandList() → «Рад буду помочь, выбери команду:» + /convert, /weather, /joke, /dog (без /start)")
+        Component(greetPresenter, "getGreetingPresenter", "Presenter", "greeting(firstName) → «👋 Привет, …» + примеры /convert, /weather, /joke, /dog, /fact")
+        Component(helpPresenter, "getCommandListPresenter", "Presenter", "commandList() → «Рад буду помочь, выбери команду:» + /convert, /weather, /joke, /dog, /fact (без /start)")
     }
 
     Boundary(application, "application", "layer") {

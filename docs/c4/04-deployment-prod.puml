@@ -1,7 +1,7 @@
 @startuml 04-deployment-prod
 !include <C4/C4_Deployment>
 
-title Telegram-бот: валюты, погода, шутки, собаки — Deployment, продакшн (Render.com)
+title Telegram-бот: валюты, погода, шутки, собаки, факты — Deployment, продакшн (Render.com)
 
 Person(dev, "Разработчик")
 
@@ -29,6 +29,10 @@ Deployment_Node(dogCloud, "Dog CEO", "Публичный SaaS, бесплатн�
     Container_Ext(dogSvc, "Dog CEO API", "dog.ceo/api + images.dog.ceo", "Ссылки на фото собак и сами картинки, без авторизации")
 }
 
+Deployment_Node(factsCloud, "Useless Facts", "Публичный SaaS, бесплатно") {
+    Container_Ext(factsSvc, "Useless Facts API", "uselessfacts.jsph.pl", "Случайные факты, без авторизации")
+}
+
 Deployment_Node(github, "GitHub", "SaaS") {
     Container_Ext(repo, "Репозиторий fullstack-bot", "git, ветка week2 (Render: Branch = week2)", "Код + render.yaml (Blueprint)")
 }
@@ -52,6 +56,7 @@ Rel(server, fxApi, "GET /v2/rate/{из}/{в}", "HTTPS")
 Rel(server, wxApi, "GET /v1/current.json", "HTTPS")
 Rel(server, jokeSvc, "GET /joke/{Category}?safe-mode", "HTTPS")
 Rel(server, dogSvc, "GET /api/breeds/image/random", "HTTPS")
+Rel(server, factsSvc, "GET /api/v2/facts/random", "HTTPS")
 Rel(botApi, dogSvc, "Скачивает фото по ссылке", "HTTPS")
 
 note bottom of webService

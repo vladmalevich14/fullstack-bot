@@ -1,0 +1,42 @@
+@startuml 03-component-get-fact
+!include <C4/C4_Component>
+
+title Сценарий «Случайный факт» (/fact) — Components (C4 L3)
+' Сценарий: docs/use-cases/user/uc-get-fact.puml, ТЗ: docs/specs/05-fact.md
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(factsApi, "Useless Facts", "uselessfacts.jsph.pl")
+
+Container_Boundary(server, "HTTP-сервер бота (Node.js + Hono)") {
+    Boundary(presentation, "presentation", "layer") {
+        Component(router, "telegramWebhookRouter", "Hono router", "/fact … → {chatId}; слова после команды игнорируются")
+        Component(factPresenter, "getFactPresenter", "Presenter", "fact({text}) → «💡 текст»; factsUnavailable() → текст ошибки")
+    }
+
+    Boundary(application, "application", "layer") {
+        Component(getFact, "getFactUseCase", "Use case", "execute({chatId}): факт → текст; сервис отказал → «недоступен»")
+    }
+
+    Boundary(adapters, "adapters", "layer") {
+        Component(factsClient, "uselessFactsApiClient", "API client (fetch)", "getRandomFact() → {text}; не 2xx, не JSON, пустой text → исключение")
+        Component(tgClient, "telegramApiClient", "API client (fetch)", "sendMessage(chatId, text)")
+    }
+}
+
+Rel(router, getFact, "execute({chatId})")
+Rel(getFact, factsClient, "getRandomFact()")
+Rel(getFact, factPresenter, "текст по исходу")
+Rel(getFact, tgClient, "sendMessage(chatId, text)")
+
+Rel(factsClient, factsApi, "GET /api/v2/facts/random?language=en", "HTTPS/JSON")
+Rel(tgClient, telegram, "POST /bot<token>/sendMessage", "HTTPS/JSON")
+
+note right of factPresenter
+  Временное исключение: application импортирует
+  presenter из presentation напрямую.
+  Цель — output port в application,
+  который presenter реализует.
+end note
+
+SHOW_LEGEND()
+@enduml

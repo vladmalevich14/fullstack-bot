@@ -1,7 +1,7 @@
 # fullstack-bot
 
 Учебный Telegram-бот на Node.js (ES-модули `.mjs`, встроенный `fetch`, HTTP-сервер на Hono).
-Принимает апдейты по вебхуку, команды: `/start`, `/convert`, `/weather`, `/joke`, `/dog`, на всё остальное — список команд.
+Принимает апдейты по вебхуку, команды: `/start`, `/convert`, `/weather`, `/joke`, `/dog`, `/fact`, на всё остальное — список команд.
 Деплой — Render.com по `render.yaml`.
 
 ## Архитектура: минимальная трёхслойная
@@ -15,7 +15,7 @@ src/
 ├── config.mjs                     — конфигурация из переменных окружения (единственное место, где читается process.env)
 ├── presentation/<name>.mjs        — вход и представление: HTTP-роутеры, разбор команд, presenter'ы (тексты ответов)
 ├── application/<name>.mjs         — use case'ы: что делать с событием
-└── adapters/<name>.mjs            — внешний мир: Telegram API, Frankfurter, WeatherAPI, JokeAPI, Dog CEO
+└── adapters/<name>.mjs            — внешний мир: Telegram API, Frankfurter, WeatherAPI, JokeAPI, Dog CEO, Useless Facts
 docs/
 ├── specs/                         — спецификации команд (ТЗ)
 ├── use-cases/user/                — use case диаграммы (бизнес-сценарии, PlantUML)
@@ -117,6 +117,19 @@ docs/
 | Список команд и приветствие | Список — в прежнем стиле (тире «—», без `/start`) плюс строки `/joke` и `/dog`. Приветствие — текст из FR-3 `04-dog.md` |
 | Адреса JokeAPI и Dog CEO | Константы в своих adapters (как у Frankfurter / WeatherAPI), не в config. Отказ сервиса проверяем временной правкой адреса локально |
 | Таймауты | 5 с на запрос к JokeAPI и Dog CEO, как у остальных adapters |
+
+### Решения дизайн-ревью: /fact
+
+Спецификация `docs/specs/05-fact.md` (задание со звёздочкой) написана нами; решения:
+
+| Вопрос | Решение |
+|---|---|
+| Аргументы | Не поддерживаем: слова после `/fact` игнорируются, как у `/dog`. «Факт дня» (`/facts/today`) не нужен — он одинаков для всех в течение суток |
+| Язык | Всегда `language=en` явно: у Useless Facts есть ещё `de`, без параметра язык не гарантирован. Без перевода |
+| Когда ответ считается сбоем | Не 2xx (в т.ч. `404 page not found` обычным текстом), не-JSON, пустой или отсутствующий `text` → «Сервис фактов недоступен» |
+| Оформление | `💡 ` + текст, без источника и ссылок |
+| Имена | `uselessFactsApiClient.getRandomFact()`, `getFactUseCase`, `getFactPresenter` (`fact`, `factsUnavailable`) |
+| Адрес сервиса и таймаут | Константа в adapter'е, 5 с |
 
 ### Как добавлять новое
 

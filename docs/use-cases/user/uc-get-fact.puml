@@ -1,0 +1,32 @@
+@startuml UC_GetFact
+title Сценарий — Случайный факт
+
+actor "Пользователь" as user
+participant "Бот" as system
+participant "Сервис фактов\n(Useless Facts)" as facts
+
+== Запрос факта ==
+
+user -> system : Отправляет /fact
+activate system
+
+system -> facts : Просит случайный факт
+activate facts
+
+alt Сервис фактов ответил
+    facts --> system : Текст факта
+    system --> user : "💡 The toothbrush was invented in China in 1498."
+else Сервис фактов отказал (недоступен, ошибка, нет текста)
+    facts --> system : Ошибка или нет ответа
+    system --> user : "⚠️ Сервис фактов сейчас недоступен, попробуй позже."
+end
+deactivate facts
+deactivate system
+
+note over user, system
+    Слова после команды игнорируются: /fact please = /fact.
+    Факт — на английском, как в источнике, без перевода.
+    Сбой сервиса фактов не мешает работе других команд.
+end note
+
+@enduml

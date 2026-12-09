@@ -1,7 +1,7 @@
 @startuml 04-deployment-dev
 !include <C4/C4_Deployment>
 
-title Telegram-бот: валюты, погода, шутки, собаки — Deployment, локальная разработка
+title Telegram-бот: валюты, погода, шутки, собаки, факты — Deployment, локальная разработка
 
 Deployment_Node(phone, "Устройство разработчика", "iOS / Android / Desktop") {
     Container(tgApp, "Telegram-клиент", "App", "Чат с ботом (личка или группа)")
@@ -27,6 +27,10 @@ Deployment_Node(dogCloud, "Dog CEO", "Публичный SaaS, бесплатн�
     Container_Ext(dogSvc, "Dog CEO API", "dog.ceo/api + images.dog.ceo", "Ссылки на фото собак и сами картинки, без авторизации")
 }
 
+Deployment_Node(factsCloud, "Useless Facts", "Публичный SaaS, бесплатно") {
+    Container_Ext(factsSvc, "Useless Facts API", "uselessfacts.jsph.pl", "Случайные факты, без авторизации")
+}
+
 Deployment_Node(ngrokCloud, "ngrok Cloud", "SaaS") {
     Container_Ext(edge, "ngrok edge", "HTTPS", "https://<subdomain>.ngrok-free.dev — это и есть PUBLIC_URL")
 }
@@ -49,6 +53,7 @@ Rel(server, fxApi, "GET /v2/rate/{из}/{в}", "HTTPS")
 Rel(server, wxApi, "GET /v1/current.json", "HTTPS")
 Rel(server, jokeSvc, "GET /joke/{Category}?safe-mode", "HTTPS")
 Rel(server, dogSvc, "GET /api/breeds/image/random", "HTTPS")
+Rel(server, factsSvc, "GET /api/v2/facts/random", "HTTPS")
 Rel(botApi, dogSvc, "Скачивает фото по ссылке", "HTTPS")
 
 note bottom of devMachine

@@ -8,6 +8,7 @@ System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
 System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com")
 System_Ext(jokeApi, "JokeAPI", "v2.jokeapi.dev")
 System_Ext(dogCeo, "Dog CEO", "dog.ceo/api")
+System_Ext(factsApi, "Useless Facts", "uselessfacts.jsph.pl")
 
 Container_Boundary(server, "HTTP-сервер бота (Node.js + Hono)") {
     Component(index, "index.mjs", "Entry point", "serve({fetch: httpApp.fetch, port}); после старта — setWebhook(PUBLIC_URL + /telegram/webhook)")
@@ -24,6 +25,7 @@ Container_Boundary(server, "HTTP-сервер бота (Node.js + Hono)") {
         Component(weather, "getWeatherUseCase", "Use case", "/weather: погода в городе")
         Component(getJoke, "getJokeUseCase", "Use case", "/joke: шутка")
         Component(getDog, "getDogPhotoUseCase", "Use case", "/dog: фото собаки")
+        Component(getFact, "getFactUseCase", "Use case", "/fact: случайный факт")
         Component(help, "getCommandListUseCase", "Use case", "Ответ по умолчанию: список команд")
     }
 
@@ -33,6 +35,7 @@ Container_Boundary(server, "HTTP-сервер бота (Node.js + Hono)") {
         Component(wxClient, "weatherApiClient", "API client (fetch)", "getCurrent(city)")
         Component(jokeClient, "jokeApiClient", "API client (fetch)", "getJoke(category)")
         Component(dogClient, "dogCeoApiClient", "API client (fetch)", "getRandomImage()")
+        Component(factsClient, "uselessFactsApiClient", "API client (fetch)", "getRandomFact()")
     }
 }
 
@@ -47,18 +50,21 @@ Rel(router, convert, "/convert")
 Rel(router, weather, "/weather")
 Rel(router, getJoke, "/joke")
 Rel(router, getDog, "/dog")
+Rel(router, getFact, "/fact")
 Rel(router, help, "всё остальное")
 
 Rel(convert, fxClient, "getRate")
 Rel(weather, wxClient, "getCurrent")
 Rel(getJoke, jokeClient, "getJoke")
 Rel(getDog, dogClient, "getRandomImage")
+Rel(getFact, factsClient, "getRandomFact")
 
 Rel(tgClient, telegram, "setWebhook, sendMessage, sendPhoto", "HTTPS/JSON")
 Rel(fxClient, frankfurter, "GET /v2/rate/{from}/{to}", "HTTPS/JSON")
 Rel(wxClient, weatherApi, "GET /v1/current.json", "HTTPS/JSON")
 Rel(jokeClient, jokeApi, "GET /joke/{Category}?safe-mode", "HTTPS/JSON")
 Rel(dogClient, dogCeo, "GET /api/breeds/image/random", "HTTPS/JSON")
+Rel(factsClient, factsApi, "GET /api/v2/facts/random", "HTTPS/JSON")
 
 note as useCaseNote
   Каждый use case отправляет ответ сам
@@ -67,6 +73,7 @@ note as useCaseNote
   Presenter'ы и эти связи — на диаграммах сценариев:
   03-component-convert-currency, 03-component-get-weather,
   03-component-get-joke, 03-component-get-dog-photo,
+  03-component-get-fact,
   03-component-simple-replies.
 end note
 useCaseNote .. application

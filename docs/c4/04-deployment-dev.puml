@@ -1,7 +1,7 @@
 @startuml 04-deployment-dev
 !include <C4/C4_Deployment>
 
-title Telegram-бот: валюты и погода — Deployment, локальная разработка
+title Telegram-бот: валюты, погода, шутки, собаки — Deployment, локальная разработка
 
 Deployment_Node(phone, "Устройство разработчика", "iOS / Android / Desktop") {
     Container(tgApp, "Telegram-клиент", "App", "Чат с ботом (личка или группа)")
@@ -19,6 +19,14 @@ Deployment_Node(wxCloud, "WeatherAPI.com", "SaaS, бесплатный тари�
     Container_Ext(wxApi, "Weather API", "api.weatherapi.com", "Текущая погода, доступ по API-ключу")
 }
 
+Deployment_Node(jokeCloud, "JokeAPI", "Публичный SaaS, бесплатно, лимит 120 запросов/мин") {
+    Container_Ext(jokeSvc, "JokeAPI", "v2.jokeapi.dev", "Случайные шутки, без авторизации")
+}
+
+Deployment_Node(dogCloud, "Dog CEO", "Публичный SaaS, бесплатно") {
+    Container_Ext(dogSvc, "Dog CEO API", "dog.ceo/api + images.dog.ceo", "Ссылки на фото собак и сами картинки, без авторизации")
+}
+
 Deployment_Node(ngrokCloud, "ngrok Cloud", "SaaS") {
     Container_Ext(edge, "ngrok edge", "HTTPS", "https://<subdomain>.ngrok-free.dev — это и есть PUBLIC_URL")
 }
@@ -27,8 +35,8 @@ Deployment_Node(devMachine, "Машина разработчика", "macOS, pnp
     Deployment_Node(ngrokAgent, "ngrok agent", "1) pnpm tunnel → ngrok http 3000") {
         Container(agent, "Туннель", "ngrok", "Держит исходящее соединение с ngrok edge")
     }
-    Deployment_Node(node, "Node.js runtime", "2) pnpm install; pnpm start → node src/index.mjs") {
-        Container(server, "HTTP-сервер бота", "Hono + @hono/node-server", "localhost:3000 (PORT)")
+    Deployment_Node(node, "Node.js runtime", "2) pnpm install; pnpm start → node --env-file-if-exists=.env --env-file-if-exists=.env.local src/index.mjs") {
+        Container(server, "HTTP-сервер бота", "Hono + @hono/node-server", "localhost:3000 (PORT); GET /health")
     }
 }
 
@@ -36,9 +44,12 @@ Rel(tgApp, botApi, "Сообщения", "MTProto")
 Rel(botApi, edge, "POST /telegram/webhook", "HTTPS")
 Rel(edge, agent, "Через туннель", "TLS")
 Rel(agent, server, "Проксирует", "HTTP :3000")
-Rel(server, botApi, "setWebhook(PUBLIC_URL/telegram/webhook), sendMessage", "HTTPS")
+Rel(server, botApi, "setWebhook(PUBLIC_URL/telegram/webhook), sendMessage, sendPhoto", "HTTPS")
 Rel(server, fxApi, "GET /v2/rate/{из}/{в}", "HTTPS")
 Rel(server, wxApi, "GET /v1/current.json", "HTTPS")
+Rel(server, jokeSvc, "GET /joke/{Category}?safe-mode", "HTTPS")
+Rel(server, dogSvc, "GET /api/breeds/image/random", "HTTPS")
+Rel(botApi, dogSvc, "Скачивает фото по ссылке", "HTTPS")
 
 note bottom of devMachine
   Порядок запуска: сначала туннель (адрес ngrok

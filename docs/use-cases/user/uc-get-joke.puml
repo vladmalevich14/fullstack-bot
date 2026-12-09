@@ -1,0 +1,51 @@
+@startuml UC_GetJoke
+title Сценарий — Шутка
+
+actor "Пользователь" as user
+participant "Бот" as system
+participant "Сервис шуток\n(JokeAPI)" as jokes
+
+== Запрос шутки ==
+
+user -> system : Отправляет /joke или /joke programming
+activate system
+
+alt Лишние слова после категории (/joke programming please)
+    system --> user : "🤔 Не понял запрос."\n+ подсказка формата
+else Запрос понятен
+    system -> jokes : Просит случайную безопасную шутку\n(без категории — из любой)
+    activate jokes
+
+    alt Шутка из одной части
+        jokes --> system : Текст шутки
+        system --> user : "😄 UDP is better in the COVID era since it avoids unnecessary handshakes."
+    else Шутка из двух частей
+        jokes --> system : Завязка и развязка
+        system --> user : "😄 What do you call a pile of kittens?\n\nA meowntain."
+    else Для категории нет шуток (/joke foo, /joke dark)
+        jokes --> system : Шутки не найдены
+        system --> user : "❌ Не нашёл шуток в категории «foo»."\n+ подсказка формата
+    else Сервис шуток отказал (недоступен, ошибка, непонятный ответ)
+        jokes --> system : Ошибка или нет ответа
+        system --> user : "⚠️ Сервис шуток сейчас недоступен, попробуй позже."
+    end
+    deactivate jokes
+end
+deactivate system
+
+note right of system
+    Подсказка формата:
+    "Формат: /joke или /joke <категория>
+    Например: /joke programming"
+end note
+
+note over user, system
+    Категория — одно слово латиницей, регистр не важен
+    (programming = Programming). Если в слове есть другие
+    символы (programming,pun, «программирование»),
+    бот сразу отвечает «Не нашёл шуток в категории».
+    Шутки только безопасные и на английском, без перевода.
+    Сбой сервиса шуток не мешает работе других команд.
+end note
+
+@enduml

@@ -1,23 +1,30 @@
 @startuml 02-container
 !include <C4/C4_Container>
 
-title Telegram-бот: валюты и погода — Containers (C4 L2, продакшн)
+title Telegram-бот: валюты, погода, шутки, собаки — Containers (C4 L2, продакшн)
 
 Person(user, "Пользователь Telegram")
+System_Ext(render, "Render.com", "Health check, мониторинг")
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev, без авторизации")
 System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com, API-ключ")
+System_Ext(jokeApi, "JokeAPI", "v2.jokeapi.dev, без авторизации")
+System_Ext(dogCeo, "Dog CEO", "dog.ceo/api, без авторизации")
 
 System_Boundary(bot, "Bot Backend") {
-    Container(server, "HTTP-сервер бота", "Node.js, Hono, @hono/node-server; Render Web Service", "Публичный адрес https://<service>.onrender.com. Маршрут POST /telegram/webhook: проверка секрета, маршрутизация команд /start, /convert, /weather, ответ по умолчанию. Остальные методы кроме GET → 405, неизвестные пути → 404. При старте вызывает setWebhook")
+    Container(server, "HTTP-сервер бота", "Node.js, Hono, @hono/node-server; Render Web Service", "Публичный адрес https://<service>.onrender.com. Маршрут POST /telegram/webhook: проверка секрета, маршрутизация команд /start, /convert, /weather, /joke, /dog, ответ по умолчанию. GET /health → 200 {status: ok} (проверка живости). Остальные методы кроме GET → 405, неизвестные пути → 404. При старте вызывает setWebhook")
 }
 
 Rel(user, telegram, "Команды и сообщения", "Telegram")
-Rel(telegram, server, "POST /telegram/webhook", "HTTPS")
-Rel(server, telegram, "setWebhook (старт), sendMessage (ответ)", "HTTPS/JSON")
+Rel_D(telegram, server, "POST /telegram/webhook", "HTTPS")
+Rel(render, server, "GET /health", "HTTPS")
+Rel_U(server, telegram, "setWebhook (старт), sendMessage, sendPhoto (ответ)", "HTTPS/JSON")
 Rel(server, frankfurter, "GET /v2/rate/{из}/{в}", "HTTPS/JSON")
 Rel(server, weatherApi, "GET /v1/current.json?key&q&lang=ru", "HTTPS/JSON")
+Rel(server, jokeApi, "GET /joke/{Category}?safe-mode", "HTTPS/JSON")
+Rel(server, dogCeo, "GET /api/breeds/image/random", "HTTPS/JSON")
+Rel(telegram, dogCeo, "Скачивает фото по ссылке", "HTTPS")
 
 SHOW_LEGEND()
 @enduml

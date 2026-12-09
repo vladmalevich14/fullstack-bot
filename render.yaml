@@ -4,17 +4,25 @@ services:
     runtime: node
     plan: free
     buildCommand: pnpm install --frozen-lockfile
-    startCommand: node --env-file=/etc/secrets/.env src/index.mjs
+    # Секреты задаются в Dashboard: либо переменными окружения (envVars ниже),
+    # либо Secret File «.env» (/etc/secrets/.env). Файл необязателен — если его нет, старт не ломается.
+    startCommand: node --env-file-if-exists=/etc/secrets/.env src/index.mjs
+    # Render считает деплой успешным, только когда /health отвечает 200
+    healthCheckPath: /health
+    # Изменения только в документации не пересобирают и не перезапускают сервис
     buildFilter:
       ignoredPaths:
         - docs/**
-        - "*.md"
+        - "**/*.md"
+        - .claude/**
+        - .idea/**
+        - .env.example
     envVars:
-      # Случайная строка, вводится в Dashboard
-      - key: WEBHOOK_SECRET
-        sync: false
       # sync: false — значение вводится в Dashboard при первом деплое и не хранится в репозитории
       - key: TELEGRAM_TOKEN
+        sync: false
+      # Случайная строка
+      - key: WEBHOOK_SECRET
         sync: false
       - key: WEATHER_API_KEY
         sync: false

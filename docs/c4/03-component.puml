@@ -6,12 +6,15 @@ title HTTP-сервер бота — Components, обзор (C4 L3)
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
 System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com")
+System_Ext(jokeApi, "JokeAPI", "v2.jokeapi.dev")
+System_Ext(dogCeo, "Dog CEO", "dog.ceo/api")
 
 Container_Boundary(server, "HTTP-сервер бота (Node.js + Hono)") {
     Component(index, "index.mjs", "Entry point", "serve({fetch: httpApp.fetch, port}); после старта — setWebhook(PUBLIC_URL + /telegram/webhook)")
 
     Boundary(presentation, "presentation", "layer") {
         Component(httpApp, "httpApp", "Hono app", "Middleware: только GET (кроме вебхука) → 405; монтирует роутер; 404")
+        Component(health, "healthRouter", "Hono router", "GET /: 200 {status: ok}; без секретов и внешних вызовов")
         Component(router, "telegramWebhookRouter", "Hono router", "POST /: проверка секрета → 401; апдейт без message → игнор; команда → разбор аргументов в поля (неразобранное → null) → use case; всегда 200")
     }
 
@@ -19,13 +22,17 @@ Container_Boundary(server, "HTTP-сервер бота (Node.js + Hono)") {
         Component(greet, "getGreetingUseCase", "Use case", "/start: приветствие")
         Component(convert, "convertCurrencyUseCase", "Use case", "/convert: конвертация валют")
         Component(weather, "getWeatherUseCase", "Use case", "/weather: погода в городе")
+        Component(getJoke, "getJokeUseCase", "Use case", "/joke: шутка")
+        Component(getDog, "getDogPhotoUseCase", "Use case", "/dog: фото собаки")
         Component(help, "getCommandListUseCase", "Use case", "Ответ по умолчанию: список команд")
     }
 
     Boundary(adapters, "adapters", "layer") {
-        Component(tgClient, "telegramApiClient", "API client (fetch)", "sendMessage, setWebhook, getUpdates*")
+        Component(tgClient, "telegramApiClient", "API client (fetch)", "sendMessage, sendPhoto, setWebhook")
         Component(fxClient, "frankfurterApiClient", "API client (fetch)", "getRate(from, to)")
         Component(wxClient, "weatherApiClient", "API client (fetch)", "getCurrent(city)")
+        Component(jokeClient, "jokeApiClient", "API client (fetch)", "getJoke(category)")
+        Component(dogClient, "dogCeoApiClient", "API client (fetch)", "getRandomImage()")
     }
 }
 
@@ -33,33 +40,37 @@ Rel(telegram, httpApp, "POST /telegram/webhook", "HTTPS")
 Rel(index, httpApp, "fetch handler")
 Rel(index, tgClient, "setWebhook(webhookUrl)")
 Rel(httpApp, router, "route('/telegram/webhook')")
+Rel(httpApp, health, "route('/health')")
 
 Rel(router, greet, "/start")
 Rel(router, convert, "/convert")
 Rel(router, weather, "/weather")
+Rel(router, getJoke, "/joke")
+Rel(router, getDog, "/dog")
 Rel(router, help, "всё остальное")
 
 Rel(convert, fxClient, "getRate")
 Rel(weather, wxClient, "getCurrent")
+Rel(getJoke, jokeClient, "getJoke")
+Rel(getDog, dogClient, "getRandomImage")
 
-Rel(tgClient, telegram, "setWebhook, sendMessage", "HTTPS/JSON")
+Rel(tgClient, telegram, "setWebhook, sendMessage, sendPhoto", "HTTPS/JSON")
 Rel(fxClient, frankfurter, "GET /v2/rate/{from}/{to}", "HTTPS/JSON")
 Rel(wxClient, weatherApi, "GET /v1/current.json", "HTTPS/JSON")
+Rel(jokeClient, jokeApi, "GET /joke/{Category}?safe-mode", "HTTPS/JSON")
+Rel(dogClient, dogCeo, "GET /api/breeds/image/random", "HTTPS/JSON")
 
 note as useCaseNote
   Каждый use case отправляет ответ сам
-  через telegramApiClient.sendMessage,
+  через telegramApiClient (sendMessage, для /dog — sendPhoto),
   а текст ответа получает от своего presenter'а.
   Presenter'ы и эти связи — на диаграммах сценариев:
   03-component-convert-currency, 03-component-get-weather,
+  03-component-get-joke, 03-component-get-dog-photo,
   03-component-simple-replies.
 end note
 useCaseNote .. application
 
-note right of tgClient
-  * getUpdates — остался от polling-версии (шаг 03),
-  в webhook-версии не вызывается
-end note
 
 SHOW_LEGEND()
 @enduml

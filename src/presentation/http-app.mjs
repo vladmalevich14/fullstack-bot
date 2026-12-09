@@ -1,10 +1,12 @@
 import {Hono} from 'hono';
 import {telegramWebhookRouter} from './telegram-webhook-router.mjs'
+import {healthRouter} from './health-router.mjs'
 
 // PRESENTATION — HTTP-приложение: общие middleware, подключение роутеров и 404.
 // Детали обработки запросов живут в самих роутерах.
 
 const WEBHOOK_PATH = '/telegram/webhook';
+const HEALTH_PATH = '/health';
 
 export const httpApp = new Hono();
 
@@ -22,5 +24,6 @@ httpApp.use('*', async (c, next) => {
 });
 
 httpApp.route(WEBHOOK_PATH, telegramWebhookRouter);
+httpApp.route(HEALTH_PATH, healthRouter);
 
 httpApp.notFound((c) => c.json({error: 'Not Found'}, 404));

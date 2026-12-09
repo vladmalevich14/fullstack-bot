@@ -5,12 +5,6 @@ import {config} from '../config.mjs'
 const TELEGRAM_API_URL = `https://api.telegram.org/bot${config.telegramToken}`
 
 export const telegramApiClient = {
-    async getUpdates(offset) {
-        const response = await fetch(`${TELEGRAM_API_URL}/getUpdates?offset=${offset}`)
-        const {result} = await response.json()
-        return result
-    },
-
     async sendMessage(chatId, text) {
         await fetch(`${TELEGRAM_API_URL}/sendMessage`, {
             method: 'POST',

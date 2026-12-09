@@ -1,0 +1,46 @@
+@startuml 03-component-get-dog-photo
+!include <C4/C4_Component>
+
+title Сценарий «Фото собаки» (/dog) — Components (C4 L3)
+' Сценарий: docs/use-cases/user/uc-get-dog-photo.puml, ТЗ: docs/specs/04-dog.md
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(dogCeo, "Dog CEO", "dog.ceo/api")
+
+Container_Boundary(server, "HTTP-сервер бота (Node.js + Hono)") {
+    Boundary(presentation, "presentation", "layer") {
+        Component(router, "telegramWebhookRouter", "Hono router", "/dog … → {chatId}; слова после команды игнорируются")
+        Component(dogPresenter, "getDogPhotoPresenter", "Presenter", "Только тексты ошибок: photoUnavailable(), photoNotSent()")
+    }
+
+    Boundary(application, "application", "layer") {
+        Component(getDog, "getDogPhotoUseCase", "Use case", "execute({chatId}): ссылка на фото → sendPhoto; сервис фото отказал → текст «недоступен»; Telegram отклонил фото → текст «не получилось отправить»")
+    }
+
+    Boundary(adapters, "adapters", "layer") {
+        Component(dogClient, "dogCeoApiClient", "API client (fetch)", "getRandomImage() → {imageUrl}; status ≠ success, не https, не 2xx → исключение")
+        Component(tgClient, "telegramApiClient", "API client (fetch)", "sendPhoto(chatId, photoUrl) → {ok, description}; sendMessage(chatId, text)")
+    }
+}
+
+Rel(router, getDog, "execute({chatId})")
+Rel(getDog, dogClient, "getRandomImage()")
+Rel(getDog, tgClient, "sendPhoto(chatId, imageUrl)")
+Rel(getDog, dogPresenter, "текст ошибки")
+Rel(getDog, tgClient, "sendMessage(chatId, text) — при ошибке")
+
+Rel(dogClient, dogCeo, "GET /api/breeds/image/random", "HTTPS/JSON")
+Rel(tgClient, telegram, "POST /bot<token>/sendPhoto, /sendMessage", "HTTPS/JSON")
+Rel(telegram, dogCeo, "Скачивает картинку по ссылке", "HTTPS")
+
+note right of dogPresenter
+  Решение дизайн-ревью: что отправить —
+  фото или текст — решает use case.
+  Фото — не строка, поэтому presenter его
+  не формирует: use case передаёт ссылку
+  из adapter'а прямо в sendPhoto.
+  Подписи у фото нет (FR-2.2).
+end note
+
+SHOW_LEGEND()
+@enduml

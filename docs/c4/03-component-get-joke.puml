@@ -1,0 +1,49 @@
+@startuml 03-component-get-joke
+!include <C4/C4_Component>
+
+title Сценарий «Шутка» (/joke) — Components (C4 L3)
+' Сценарий: docs/use-cases/user/uc-get-joke.puml, ТЗ: docs/specs/03-joke.md
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(jokeApi, "JokeAPI", "v2.jokeapi.dev")
+
+Container_Boundary(server, "HTTP-сервер бота (Node.js + Hono)") {
+    Boundary(presentation, "presentation", "layer") {
+        Component(router, "telegramWebhookRouter", "Hono router", "/joke → {category: null}; /joke Programming → {category: 'Programming'}; весь текст после команды — в category, как у /weather")
+        Component(jokePresenter, "getJokePresenter", "Presenter", "singleJoke({text}) → «😄 текст»; twoPartJoke({setup, delivery}) → «😄 завязка, пустая строка, развязка»; invalidRequest(), categoryNotFound(category) → текст + подсказка формата; jokesUnavailable()")
+    }
+
+    Boundary(application, "application", "layer") {
+        Component(getJoke, "getJokeUseCase", "Use case", "execute({chatId, category}): null → Any; больше одного слова → не понял (FR-2.5); не только латиница → не найдена без запроса; single/twopart → плоские данные для presenter'а")
+    }
+
+    Boundary(adapters, "adapters", "layer") {
+        Component(jokeClient, "jokeApiClient", "API client (fetch)", "getJoke(category) → {ok: true, type: single, text} | {ok: true, type: twopart, setup, delivery}; error:true + code 106 → {ok: false, notFound: true}; прочее (не 2xx, internalError, 429, неизвестный type, пустые поля) → исключение")
+        Component(tgClient, "telegramApiClient", "API client (fetch)", "sendMessage(chatId, text)")
+    }
+}
+
+Rel(router, getJoke, "execute({chatId, category})")
+Rel(getJoke, jokeClient, "getJoke(category)")
+Rel(getJoke, jokePresenter, "текст по исходу")
+Rel(getJoke, tgClient, "sendMessage(chatId, text)")
+
+Rel(jokeClient, jokeApi, "GET /joke/{Category}?safe-mode", "HTTPS/JSON")
+Rel(tgClient, telegram, "POST /bot<token>/sendMessage", "HTTPS/JSON")
+
+note right of jokePresenter
+  Временное исключение: application импортирует
+  presenter из presentation напрямую.
+  Цель — output port в application,
+  который presenter реализует.
+end note
+
+note bottom of jokeClient
+  safe-mode всегда (FR-2.3).
+  Категория кодируется в URL;
+  use case заранее пропускает только [a-z].
+  Таймаут 5 с.
+end note
+
+SHOW_LEGEND()
+@enduml
